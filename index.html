@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aniversariantes · SGI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #F3F6F4;
+    --surface: #FFFFFF;
+    --surface-2: #EAF1ED;
+    --ink: #0E2726;
+    --ink-soft: #4C6260;
+    --border: #D7E2DD;
+    --primary: #0F5C56;
+    --primary-ink: #F3FAF8;
+    --idade: #C97A1D;
+    --idade-bg: #FBF0DF;
+    --empresa: #9C3A5C;
+    --empresa-bg: #F9E8EE;
+    --today-ring: #1E8E7E;
+    --danger: #B3453A;
+    --radius-s: 8px;
+    --radius-m: 14px;
+    --radius-l: 22px;
+    --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0B1716;
+      --surface: #11201F;
+      --surface-2: #162725;
+      --ink: #E9F3F0;
+      --ink-soft: #9FB6B2;
+      --border: #203A37;
+      --primary: #37978A;
+      --primary-ink: #06110F;
+      --idade: #E8A33D;
+      --idade-bg: #2A2112;
+      --empresa: #E088A6;
+      --empresa-bg: #2A1620;
+      --today-ring: #3FBFA8;
+      --danger: #E17A6E;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B1716;
+    --surface: #11201F;
+    --surface-2: #162725;
+    --ink: #E9F3F0;
+    --ink-soft: #9FB6B2;
+    --border: #203A37;
+    --primary: #37978A;
+    --primary-ink: #06110F;
+    --idade: #E8A33D;
+    --idade-bg: #2A2112;
+    --empresa: #E088A6;
+    --empresa-bg: #2A1620;
+    --today-ring: #3FBFA8;
+    --danger: #E17A6E;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--primary);
+    z-index: 20;
+  }
+
+  a { color: inherit; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px 64px; }
+
+  header.top {
+    background: var(--primary);
+    color: var(--primary-ink);
+    padding: 28px 20px 30px;
+    padding-top: calc(28px + env(safe-area-inset-top, 0px));
+  }
+  header.top .inner { max-width: 1040px; margin: 0 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  header.top .mark { font-family: var(--font-display); font-weight: 500; font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.01em; }
+  header.top .mark em { font-style: italic; font-weight: 500; opacity: 0.85; }
+  header.top p { margin: 6px 0 0; color: var(--primary-ink); opacity: 0.8; font-size: 14.5px; max-width: 46ch; }
+  .theme-toggle {
+    border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.08);
+    color: var(--primary-ink);
+    border-radius: 100px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .theme-toggle:hover { background: rgba(255,255,255,0.16); }
+
+  section.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-l);
+    padding: 26px;
+    margin-top: -30px;
+    position: relative;
+    z-index: 1;
+  }
+  section.panel + section.panel { margin-top: 20px; }
+
+  .panel h2 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 21px;
+    margin: 0 0 4px;
+  }
+  .panel .sub { color: var(--ink-soft); font-size: 14px; margin: 0 0 18px; max-width: 60ch; }
+
+  /* Step 1: upload */
+  .dropzone {
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius-m);
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+    background: var(--surface-2);
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--primary); background: var(--idade-bg); }
+  .dropzone input { display: none; }
+  .dropzone .ic { font-size: 28px; display: block; margin-bottom: 8px; }
+  .dropzone .label { font-weight: 600; font-size: 15px; }
+  .dropzone .hint { color: var(--ink-soft); font-size: 13px; margin-top: 4px; }
+  .file-chip {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 100px; padding: 8px 14px 8px 16px; font-size: 14px; margin-top: 14px;
+  }
+  .file-chip button {
+    border: none; background: none; color: var(--ink-soft); cursor: pointer; font-size: 16px; line-height: 1;
+    padding: 2px;
+  }
+  .file-chip button:hover { color: var(--danger); }
+
+  /* mapping grid */
+  .map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 4px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--ink); }
+  .field .opt { font-weight: 400; color: var(--ink-soft); }
+  select, button.btn, input[type="text"] {
+    font-family: var(--font-body);
+    font-size: 14.5px;
+  }
+  select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+    background-position: calc(100% - 18px) center, calc(100% - 13px) center;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+  select:focus-visible, button:focus-visible, input:focus-visible, .dropzone:focus-visible {
+    outline: 2px solid var(--primary); outline-offset: 2px;
+  }
+
+  .chip-field { margin-top: 18px; }
+  .chip-field > label { display:block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .chip-field .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 100px;
+    padding: 7px 14px;
+    font-size: 13.5px;
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .chip input { margin: 0; accent-color: var(--primary); }
+  .chip.on { background: var(--idade-bg); border-color: var(--idade); color: var(--ink); }
+  .chip.on.danger { background: var(--empresa-bg); border-color: var(--empresa); }
+  .empty-cols-note { font-size: 13px; color: var(--ink-soft); margin-top: 14px; }
+
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 22px; }
+  button.btn {
+    border: none;
+    border-radius: 100px;
+    padding: 12px 22px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--primary);
+    color: var(--primary-ink);
+  }
+  button.btn:hover { filter: brightness(1.06); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.btn.ghost {
+    background: transparent; color: var(--primary); border: 1px solid var(--primary);
+  }
+  button.btn.small { padding: 8px 16px; font-size: 13.5px; }
+
+  .month-select {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 14px;
+  }
+  .month-select select { width: auto; min-width: 160px; }
+
+  /* results hero */
+  .hero {
+    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    margin-bottom: 22px;
+  }
+  .hero .title { font-family: var(--font-display); font-size: clamp(26px, 4vw, 34px); font-weight: 500; }
+  .hero .counts { display: flex; gap: 18px; font-size: 14px; color: var(--ink-soft); }
+  .hero .counts strong { color: var(--ink); font-size: 17px; }
+
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .columns { grid-template-columns: 1fr; } }
+
+  .col-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px; border-radius: var(--radius-m) var(--radius-m) 0 0;
+    font-weight: 600; font-size: 15px;
+  }
+  .col-head.idade { background: var(--idade-bg); color: var(--idade); }
+  .col-head.empresa { background: var(--empresa-bg); color: var(--empresa); }
+  .col-head .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .col-head .n { margin-left: auto; font-variant-numeric: tabular-nums; opacity: 0.8; font-size: 13px; }
+
+  .agenda {
+    border: 1px solid var(--border); border-top: none;
+    border-radius: 0 0 var(--radius-m) var(--radius-m);
+    overflow: hidden;
+  }
+  .agenda-row {
+    display: flex; gap: 14px; align-items: center;
+    padding: 13px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .agenda-row:first-child { border-top: none; }
+  .agenda-row.today { background: var(--idade-bg); }
+  .columns .col-empresa .agenda-row.today { background: var(--empresa-bg); }
+  .date-block {
+    width: 44px; flex-shrink: 0; text-align: center;
+  }
+  .date-block .d { font-family: var(--font-display); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; }
+  .date-block .wd { font-size: 10.5px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+  .person { flex: 1; min-width: 0; }
+  .person .name { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cc-tag {
+    display: inline-block; font-family: var(--font-body); font-weight: 600; font-size: 11px;
+    color: var(--ink-soft); background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 5px; padding: 1px 6px; margin-right: 7px; vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+  }
+  .person .meta { font-size: 13px; color: var(--ink-soft); }
+  .today-badge {
+    font-size: 11px; font-weight: 700; color: var(--today-ring);
+    border: 1px solid var(--today-ring); border-radius: 100px; padding: 2px 9px; flex-shrink: 0;
+  }
+  .agenda-empty {
+    padding: 26px 16px; text-align: center; color: var(--ink-soft); font-size: 14px; background: var(--surface);
+  }
+
+  .message-box {
+    margin-top: 22px;
+  }
+  textarea.msg {
+    width: 100%; min-height: 220px; resize: vertical;
+    border: 1px solid var(--border); border-radius: var(--radius-m);
+    padding: 16px; font-family: var(--font-body); font-size: 14px; line-height: 1.6;
+    background: var(--surface-2); color: var(--ink);
+  }
+  .copy-feedback { font-size: 13px; color: var(--primary); margin-left: 4px; opacity: 0; transition: opacity .2s; }
+  .copy-feedback.show { opacity: 1; }
+
+  footer.note {
+    text-align: center; font-size: 12.5px; color: var(--ink-soft); margin-top: 26px; padding: 0 20px;
+  }
+
+  .hidden { display: none !important; }
+
+  .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700; color: var(--ink-soft);
+    margin-right: 8px; flex-shrink: 0;
+  }
+  .panel h2 .step-num { vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="inner">
+    <div>
+      <div class="mark">Aniversariantes <em>do mês</em></div>
+      <p>Carregue a planilha do SGI, confirme os filtros uma vez e gere a lista de aniversariantes de idade e de empresa — pronta para o grupo.</p>
+    </div>
+    <button class="theme-toggle" id="themeToggle" type="button">Modo escuro</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- STEP 1: upload -->
+  <section class="panel" id="panelUpload">
+    <h2><span class="step-num">1</span>Planilha do SGI</h2>
+    <p class="sub">Exporte a planilha de colaboradores do SGI (.xlsx ou .csv) e solte o arquivo aqui. Nada é enviado a nenhum servidor — tudo é lido no seu navegador.</p>
+    <label class="dropzone" id="dropzone" tabindex="0">
+      <span class="ic">📄</span>
+      <span class="label">Clique ou arraste o arquivo aqui</span>
+      <span class="hint">.xlsx, .xls ou .csv</span>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+    </label>
+    <div id="fileChipHolder"></div>
+  </section>
+
+  <!-- STEP 2: mapping -->
+  <section class="panel hidden" id="panelMap">
+    <h2><span class="step-num">2</span>Confirme as colunas</h2>
+    <p class="sub">Indique qual coluna da planilha traz cada informação. Isso fica salvo neste navegador para os próximos meses.</p>
+    <div class="map-grid">
+      <div class="field">
+        <label>Nome do colaborador</label>
+        <select id="colNome"></select>
+      </div>
+      <div class="field">
+        <label>Data de nascimento</label>
+        <select id="colNasc"></select>
+      </div>
+      <div class="field">
+        <label>Data de admissão</label>
+        <select id="colAdm"></select>
+      </div>
+      <div class="field">
+        <label>Situação <span class="opt">(para manter só ativos)</span></label>
+        <select id="colStatus"></select>
+      </div>
+      <div class="field">
+        <label>Vínculo / tipo <span class="opt">(para excluir externos)</span></label>
+        <select id="colTipo"></select>
+      </div>
+      <div class="field">
+        <label>Centro de custo <span class="opt">(mostrado antes do nome)</span></label>
+        <select id="colCentro"></select>
+      </div>
+    </div>
+
+    <div class="chip-field hidden" id="statusChipField">
+      <label>Quais situações valem como "ativo"?</label>
+      <div class="chip-wrap" id="statusChips"></div>
+    </div>
+
+    <div class="chip-field hidden" id="tipoChipField">
+      <label>Quais vínculos devem ser excluídos (ex.: externos, terceiros)?</label>
+      <div class="chip-wrap" id="tipoChips"></div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="btnApply" type="button">Gerar lista de aniversariantes</button>
+      <span class="copy-feedback" id="mapFeedback"></span>
+    </div>
+  </section>
+
+  <!-- STEP 3: results -->
+  <section class="panel hidden" id="panelResults">
+    <div class="hero">
+      <div>
+        <div class="title" id="heroTitle">Novembro</div>
+        <div class="month-select" style="margin-top:8px;">
+          <label for="monthPicker" style="color:var(--ink-soft); font-size:13px;">Mês de referência</label>
+          <select id="monthPicker"></select>
+        </div>
+      </div>
+      <div class="counts">
+        <div><strong id="countIdade">0</strong> aniversário(s) de idade</div>
+        <div><strong id="countEmpresa">0</strong> aniversário(s) de empresa</div>
+      </div>
+    </div>
+
+    <div class="columns">
+      <div class="col-idade">
+        <div class="col-head idade"><span class="dot"></span> Aniversário de idade <span class="n" id="nIdade"></span></div>
+        <div class="agenda" id="listIdade"></div>
+      </div>
+      <div class="col-empresa">
+        <div class="col-head empresa"><span class="dot"></span> Aniversário de empresa <span class="n" id="nEmpresa"></span></div>
+        <div class="agenda" id="listEmpresa"></div>
+      </div>
+    </div>
+
+    <div class="message-box">
+      <div class="row" style="margin-top:28px;">
+        <h2 style="margin:0; font-size:17px;">Mensagem para o grupo</h2>
+        <button class="btn small" id="btnCopy" type="button">Copiar mensagem</button>
+        <span class="copy-feedback" id="copyFeedback">Copiado!</span>
+      </div>
+      <p class="sub" style="margin-top:6px;">Revise o texto abaixo e cole direto no grupo.</p>
+      <textarea class="msg" id="msgOutput" readonly></textarea>
+    </div>
+  </section>
+
+</div>
+
+<footer class="note">
+  Seus dados ficam só neste navegador — nada é enviado ou armazenado em servidor.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- theme ----------
+  var root = document.documentElement;
+  var themeBtn = document.getElementById('themeToggle');
+  function applyThemeLabel(){
+    var t = root.getAttribute('data-theme');
+    var isDark = t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    themeBtn.textContent = isDark ? 'Modo claro' : 'Modo escuro';
+  }
+  try {
+    var savedTheme = localStorage.getItem('sgi_theme');
+    if (savedTheme) root.setAttribute('data-theme', savedTheme);
+  } catch(e){}
+  applyThemeLabel();
+  themeBtn.addEventListener('click', function(){
+    var cur = root.getAttribute('data-theme');
+    var isDarkNow = cur === 'dark' || (!cur && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var next = isDarkNow ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('sgi_theme', next); } catch(e){}
+    applyThemeLabel();
+  });
+
+  // ---------- helpers ----------
+  function normalize(s){
+    return (s === null || s === undefined ? '' : String(s))
+      .trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  var MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  var WEEKDAYS = ['dom','seg','ter','qua','qui','sex','sáb'];
+
+  function parseDate(val){
+    if (val === null || val === undefined || val === '') return null;
+    if (val instanceof Date && !isNaN(val.getTime())) return val;
+    if (typeof val === 'number') {
+      // Excel serial date (1899-12-30 epoch)
+      var ms = Math.round((val - 25569) * 86400 * 1000);
+      var d = new Date(ms);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    if (typeof val === 'string') {
+      var s = val.trim();
+      if (!s) return null;
+      var m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+      if (m) {
+        var dd = parseInt(m[1], 10), mo = parseInt(m[2], 10), yy = parseInt(m[3], 10);
+        if (yy < 100) yy += (yy < 50 ? 2000 : 1900);
+        var d2 = new Date(yy, mo - 1, dd);
+        return isNaN(d2.getTime()) ? null : d2;
+      }
+      m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) {
+        var d3 = new Date(parseInt(m[1],10), parseInt(m[2],10)-1, parseInt(m[3],10));
+        return isNaN(d3.getTime()) ? null : d3;
+      }
+      var generic = new Date(s);
+      return isNaN(generic.getTime()) ? null : generic;
+    }
+    return null;
+  }
+
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+
+  // ---------- state ----------
+  var state = {
+    headers: [],
+    rows: [],            // array of arrays
+    mapping: { nome: -1, nasc: -1, adm: -1, status: -1, tipo: -1 },
+    statusValues: {},    // normalized -> {raw, checked}
+    tipoValues: {},      // normalized -> {raw, checked}
+  };
+
+  var STORAGE_KEY = 'sgi_aniversariantes_mapping_v1';
+
+  // ---------- upload ----------
+  var dropzone = document.getElementById('dropzone');
+  var fileInput = document.getElementById('fileInput');
+  var fileChipHolder = document.getElementById('fileChipHolder');
+  var panelMap = document.getElementById('panelMap');
+  var panelResults = document.getElementById('panelResults');
+
+  dropzone.addEventListener('click', function(){ fileInput.click(); });
+  dropzone.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+  });
+  ['dragover','dragenter'].forEach(function(evt){
+    dropzone.addEventListener(evt, function(e){ e.preventDefault(); dropzone.classList.add('drag'); });
+  });
+  ['dragleave','drop'].forEach(function(evt){
+    dropzone.addEventListener(evt, function(e){ e.preventDefault(); dropzone.classList.remove('drag'); });
+  });
+  dropzone.addEventListener('drop', function(e){
+    var f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+  fileInput.addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if (f) handleFile(f);
+  });
+
+  function handleFile(file){
+    fileChipHolder.innerHTML =
+      '<span class="file-chip">📎 ' + escapeHtml(file.name) +
+      '<button type="button" id="clearFile" aria-label="Remover arquivo">×</button></span>';
+    document.getElementById('clearFile').addEventListener('click', function(){
+      fileChipHolder.innerHTML = '';
+      fileInput.value = '';
+      panelMap.classList.add('hidden');
+      panelResults.classList.add('hidden');
+    });
+
+    var isCSV = /\.csv$/i.test(file.name);
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      try {
+        var wb;
+        if (isCSV) {
+          wb = XLSX.read(ev.target.result, { type: 'string', cellDates: true });
+        } else {
+          wb = XLSX.read(ev.target.result, { type: 'array', cellDates: true });
+        }
+        var sheetName = wb.SheetNames[0];
+        var ws = wb.Sheets[sheetName];
+        var rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
+        rows = rows.filter(function(r){ return r.some(function(c){ return String(c).trim() !== ''; }); });
+        if (!rows.length) { alert('Não foi possível ler linhas nessa planilha.'); return; }
+        state.headers = rows[0].map(function(h){ return String(h).trim(); });
+        state.rows = rows.slice(1);
+        buildMappingUI();
+      } catch (err) {
+        alert('Não foi possível ler esse arquivo. Verifique se é um .xlsx ou .csv válido.');
+      }
+    };
+    if (isCSV) reader.readAsText(file, 'UTF-8');
+    else reader.readAsArrayBuffer(file);
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+
+  // ---------- mapping UI ----------
+  var selNome = document.getElementById('colNome');
+  var selNasc = document.getElementById('colNasc');
+  var selAdm  = document.getElementById('colAdm');
+  var selStatus = document.getElementById('colStatus');
+  var selTipo = document.getElementById('colTipo');
+  var selCentro = document.getElementById('colCentro');
+
+  function fillSelect(sel, headers, allowNone){
+    sel.innerHTML = '';
+    if (allowNone) {
+      var optNone = document.createElement('option');
+      optNone.value = '-1';
+      optNone.textContent = 'Não tenho essa coluna';
+      sel.appendChild(optNone);
+    }
+    headers.forEach(function(h, i){
+      var o = document.createElement('option');
+      o.value = i;
+      o.textContent = h || ('Coluna ' + (i+1));
+      sel.appendChild(o);
+    });
+  }
+
+  function guessColumn(headers, keywords){
+    for (var i=0;i<headers.length;i++){
+      var h = normalize(headers[i]);
+      for (var k=0;k<keywords.length;k++){
+        if (h.indexOf(keywords[k]) !== -1) return i;
+      }
+    }
+    return -1;
+  }
+
+  function buildMappingUI(){
+    fillSelect(selNome, state.headers, false);
+    fillSelect(selNasc, state.headers, false);
+    fillSelect(selAdm, state.headers, false);
+    fillSelect(selStatus, state.headers, false);
+    fillSelect(selTipo, state.headers, true);
+    fillSelect(selCentro, state.headers, true);
+
+    var saved = null;
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.headerSignature === state.headers.join('|')) saved = parsed;
+      }
+    } catch(e){}
+
+    if (saved) {
+      selNome.value = saved.nome;
+      selNasc.value = saved.nasc;
+      selAdm.value = saved.adm;
+      selStatus.value = saved.status;
+      selTipo.value = saved.tipo;
+      selCentro.value = (saved.centro === undefined ? -1 : saved.centro);
+    } else {
+      selNome.value = Math.max(guessColumn(state.headers, ['nome','colaborador','funcionario']), 0);
+      selNasc.value = Math.max(guessColumn(state.headers, ['nascimento','nasc']), 0);
+      selAdm.value = Math.max(guessColumn(state.headers, ['admissao','admissão','contratacao']), 0);
+      selStatus.value = Math.max(guessColumn(state.headers, ['situacao','situação','status']), 0);
+      var tipoGuess = guessColumn(state.headers, ['vinculo','vínculo','tipo de contrat','tipo colaborador','categoria']);
+      selTipo.value = tipoGuess;
+      var centroGuess = guessColumn(state.headers, ['centro de custo','centro custo','cc ','cod. custo','codigo custo']);
+      selCentro.value = centroGuess;
+    }
+
+    refreshStatusChips(saved);
+    refreshTipoChips(saved);
+
+    panelMap.classList.remove('hidden');
+    panelResults.classList.add('hidden');
+    panelMap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function collectUniqueValues(colIndex){
+    var map = {};
+    if (colIndex < 0) return map;
+    state.rows.forEach(function(r){
+      var raw = r[colIndex];
+      if (raw === undefined || raw === '' || raw === null) return;
+      var norm = normalize(raw);
+      if (!norm) return;
+      if (!map[norm]) map[norm] = { raw: String(raw).trim(), count: 0 };
+      map[norm].count++;
+    });
+    return map;
+  }
+
+  var statusChipField = document.getElementById('statusChipField');
+  var statusChipsEl = document.getElementById('statusChips');
+  var tipoChipField = document.getElementById('tipoChipField');
+  var tipoChipsEl = document.getElementById('tipoChips');
+
+  function refreshStatusChips(saved){
+    var idx = parseInt(selStatus.value, 10);
+    var values = collectUniqueValues(idx);
+    state.statusValues = {};
+    var keys = Object.keys(values);
+    if (!keys.length) { statusChipField.classList.add('hidden'); return; }
+    statusChipField.classList.remove('hidden');
+    statusChipsEl.innerHTML = '';
+    keys.sort(function(a,b){ return values[b].count - values[a].count; });
+    keys.forEach(function(norm){
+      var checked;
+      if (saved && saved.statusActive) checked = saved.statusActive.indexOf(norm) !== -1;
+      else checked = (norm === 'ativo' || norm === 'ativa');
+      state.statusValues[norm] = { raw: values[norm].raw, checked: checked };
+      var id = 'st_' + norm.replace(/[^a-z0-9]/g, '');
+      var label = document.createElement('label');
+      label.className = 'chip' + (checked ? ' on' : '');
+      label.innerHTML = '<input type="checkbox" id="'+id+'" '+(checked?'checked':'')+'> ' +
+        escapeHtml(values[norm].raw) + ' (' + values[norm].count + ')';
+      var cb = label.querySelector('input');
+      cb.addEventListener('change', function(){
+        state.statusValues[norm].checked = cb.checked;
+        label.classList.toggle('on', cb.checked);
+      });
+      statusChipsEl.appendChild(label);
+    });
+  }
+
+  function refreshTipoChips(saved){
+    var idx = parseInt(selTipo.value, 10);
+    var values = collectUniqueValues(idx);
+    state.tipoValues = {};
+    var keys = Object.keys(values);
+    if (idx < 0 || !keys.length) { tipoChipField.classList.add('hidden'); return; }
+    tipoChipField.classList.remove('hidden');
+    tipoChipsEl.innerHTML = '';
+    keys.sort(function(a,b){ return values[b].count - values[a].count; });
+    keys.forEach(function(norm){
+      var checked;
+      if (saved && saved.tipoExclude) checked = saved.tipoExclude.indexOf(norm) !== -1;
+      else checked = norm.indexOf('extern') !== -1 || norm.indexOf('terceir') !== -1;
+      state.tipoValues[norm] = { raw: values[norm].raw, checked: checked };
+      var id = 'tp_' + norm.replace(/[^a-z0-9]/g, '');
+      var label = document.createElement('label');
+      label.className = 'chip' + (checked ? ' on danger' : '');
+      label.innerHTML = '<input type="checkbox" id="'+id+'" '+(checked?'checked':'')+'> ' +
+        escapeHtml(values[norm].raw) + ' (' + values[norm].count + ')';
+      var cb = label.querySelector('input');
+      cb.addEventListener('change', function(){
+        state.tipoValues[norm].checked = cb.checked;
+        label.classList.toggle('on', cb.checked);
+        label.classList.toggle('danger', cb.checked);
+      });
+      tipoChipsEl.appendChild(label);
+    });
+  }
+
+  selStatus.addEventListener('change', function(){ refreshStatusChips(null); });
+  selTipo.addEventListener('change', function(){ refreshTipoChips(null); });
+
+  // ---------- month picker ----------
+  var monthPicker = document.getElementById('monthPicker');
+  MONTHS.forEach(function(name, i){
+    var o = document.createElement('option');
+    o.value = i;
+    o.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+    monthPicker.appendChild(o);
+  });
+  monthPicker.value = new Date().getMonth();
+  monthPicker.addEventListener('change', renderResults);
+
+  // ---------- apply / build filtered dataset ----------
+  var filteredPeople = [];
+
+  document.getElementById('btnApply').addEventListener('click', function(){
+    var mapping = {
+      nome: parseInt(selNome.value, 10),
+      nasc: parseInt(selNasc.value, 10),
+      adm: parseInt(selAdm.value, 10),
+      status: parseInt(selStatus.value, 10),
+      tipo: parseInt(selTipo.value, 10),
+      centro: parseInt(selCentro.value, 10)
+    };
+    state.mapping = mapping;
+
+    try {
+      var statusActive = Object.keys(state.statusValues).filter(function(k){ return state.statusValues[k].checked; });
+      var tipoExclude = Object.keys(state.tipoValues).filter(function(k){ return state.tipoValues[k].checked; });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        headerSignature: state.headers.join('|'),
+        nome: mapping.nome, nasc: mapping.nasc, adm: mapping.adm, status: mapping.status, tipo: mapping.tipo, centro: mapping.centro,
+        statusActive: statusActive, tipoExclude: tipoExclude
+      }));
+    } catch(e){}
+
+    filteredPeople = [];
+    state.rows.forEach(function(r){
+      var statusNorm = mapping.status >= 0 ? normalize(r[mapping.status]) : '';
+      if (mapping.status >= 0) {
+        var okStatus = state.statusValues[statusNorm] && state.statusValues[statusNorm].checked;
+        if (!okStatus) return;
+      }
+      if (mapping.tipo >= 0) {
+        var tipoNorm = normalize(r[mapping.tipo]);
+        var excluded = state.tipoValues[tipoNorm] && state.tipoValues[tipoNorm].checked;
+        if (excluded) return;
+      }
+      var nome = mapping.nome >= 0 ? String(r[mapping.nome] || '').trim() : '';
+      if (!nome) return;
+      var nasc = mapping.nasc >= 0 ? parseDate(r[mapping.nasc]) : null;
+      var adm = mapping.adm >= 0 ? parseDate(r[mapping.adm]) : null;
+      var centro = mapping.centro >= 0 ? String(r[mapping.centro] || '').trim() : '';
+      filteredPeople.push({ nome: nome, nasc: nasc, adm: adm, centro: centro });
+    });
+
+    var fb = document.getElementById('mapFeedback');
+    fb.textContent = filteredPeople.length + ' colaborador(es) após os filtros';
+    fb.classList.add('show');
+
+    panelResults.classList.remove('hidden');
+    renderResults();
+    panelResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // ---------- render results ----------
+  var heroTitle = document.getElementById('heroTitle');
+  var listIdade = document.getElementById('listIdade');
+  var listEmpresa = document.getElementById('listEmpresa');
+  var nIdadeEl = document.getElementById('nIdade');
+  var nEmpresaEl = document.getElementById('nEmpresa');
+  var countIdadeEl = document.getElementById('countIdade');
+  var countEmpresaEl = document.getElementById('countEmpresa');
+  var msgOutput = document.getElementById('msgOutput');
+
+  function renderResults(){
+    var monthIdx = parseInt(monthPicker.value, 10);
+    var now = new Date();
+    var refYear = now.getFullYear();
+    heroTitle.textContent = MONTHS[monthIdx].charAt(0).toUpperCase() + MONTHS[monthIdx].slice(1);
+
+    var idadeList = [];
+    var empresaList = [];
+
+    filteredPeople.forEach(function(p){
+      if (p.nasc && p.nasc.getMonth() === monthIdx) {
+        idadeList.push({
+          nome: p.nome,
+          centro: p.centro,
+          day: p.nasc.getDate(),
+          idade: refYear - p.nasc.getFullYear()
+        });
+      }
+      if (p.adm && p.adm.getMonth() === monthIdx) {
+        var anos = refYear - p.adm.getFullYear();
+        empresaList.push({
+          nome: p.nome,
+          centro: p.centro,
+          day: p.adm.getDate(),
+          anos: anos
+        });
+      }
+    });
+
+    idadeList.sort(function(a,b){ return a.day - b.day; });
+    empresaList.sort(function(a,b){ return a.day - b.day; });
+
+    countIdadeEl.textContent = idadeList.length;
+    countEmpresaEl.textContent = empresaList.length;
+    nIdadeEl.textContent = idadeList.length + (idadeList.length === 1 ? ' pessoa' : ' pessoas');
+    nEmpresaEl.textContent = empresaList.length + (empresaList.length === 1 ? ' pessoa' : ' pessoas');
+
+    renderAgenda(listIdade, idadeList, monthIdx, refYear, 'idade');
+    renderAgenda(listEmpresa, empresaList, monthIdx, refYear, 'empresa');
+
+    buildMessage(idadeList, empresaList, monthIdx);
+  }
+
+  function renderAgenda(container, list, monthIdx, refYear, kind){
+    container.innerHTML = '';
+    if (!list.length) {
+      container.innerHTML = '<div class="agenda-empty">Nenhum aniversariante em ' + MONTHS[monthIdx] + ' com os filtros atuais.</div>';
+      return;
+    }
+    var today = new Date();
+    var isCurrentMonth = today.getMonth() === monthIdx && today.getFullYear() === refYear;
+
+    list.forEach(function(item){
+      var d = new Date(refYear, monthIdx, item.day);
+      var wd = WEEKDAYS[d.getDay()];
+      var isToday = isCurrentMonth && today.getDate() === item.day;
+      var row = document.createElement('div');
+      row.className = 'agenda-row' + (isToday ? ' today' : '');
+      var metaText = kind === 'idade'
+        ? ('completa ' + item.idade + ' anos')
+        : (item.anos > 0 ? (item.anos + (item.anos === 1 ? ' ano' : ' anos') + ' de empresa') : 'novo(a) na empresa');
+      var ccTag = item.centro ? ('<span class="cc-tag">' + escapeHtml(item.centro) + '</span>') : '';
+      row.innerHTML =
+        '<div class="date-block"><div class="d">' + pad2(item.day) + '</div><div class="wd">' + wd + '</div></div>' +
+        '<div class="person"><div class="name">' + ccTag + escapeHtml(item.nome) + '</div><div class="meta">' + metaText + '</div></div>' +
+        (isToday ? '<span class="today-badge">Hoje</span>' : '');
+      container.appendChild(row);
+    });
+  }
+
+  function buildMessage(idadeList, empresaList, monthIdx){
+    var lines = [];
+    var monthName = MONTHS[monthIdx].charAt(0).toUpperCase() + MONTHS[monthIdx].slice(1);
+    lines.push('🎉 Aniversariantes de ' + monthName);
+    lines.push('');
+    lines.push('🎂 Aniversário de idade');
+    if (idadeList.length) {
+      idadeList.forEach(function(p){
+        var ccPrefix = p.centro ? ('[' + p.centro + '] ') : '';
+        lines.push(pad2(p.day) + ' — ' + ccPrefix + p.nome + ' (' + p.idade + ' anos)');
+      });
+    } else {
+      lines.push('Sem aniversariantes de idade este mês.');
+    }
+    lines.push('');
+    lines.push('🏢 Aniversário de empresa');
+    if (empresaList.length) {
+      empresaList.forEach(function(p){
+        var txt = p.anos > 0 ? (p.anos + (p.anos === 1 ? ' ano' : ' anos') + ' de empresa') : 'chegada à empresa';
+        var ccPrefix = p.centro ? ('[' + p.centro + '] ') : '';
+        lines.push(pad2(p.day) + ' — ' + ccPrefix + p.nome + ' (' + txt + ')');
+      });
+    } else {
+      lines.push('Sem aniversários de empresa este mês.');
+    }
+    msgOutput.value = lines.join('\n');
+  }
+
+  document.getElementById('btnCopy').addEventListener('click', function(){
+    var fb = document.getElementById('copyFeedback');
+    function showFb(){ fb.classList.add('show'); setTimeout(function(){ fb.classList.remove('show'); }, 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msgOutput.value).then(showFb, function(){
+        msgOutput.select();
+        try { document.execCommand('copy'); showFb(); } catch(e){}
+      });
+    } else {
+      msgOutput.select();
+      try { document.execCommand('copy'); showFb(); } catch(e){}
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
