@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root {
     --bg: #F3F6F4;
@@ -227,6 +228,20 @@
   }
   .month-select select { width: auto; min-width: 160px; }
 
+  .year-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .year-tab {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink-soft);
+  }
+  .year-tab:hover { filter: brightness(1.04); }
+  .year-tab.active { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+
   /* results hero */
   .hero {
     display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 14px;
@@ -311,6 +326,22 @@
     margin-right: 8px; flex-shrink: 0;
   }
   .panel h2 .step-num { vertical-align: middle; }
+
+  .flyer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 16px; }
+  .flyer-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-m); padding: 12px; text-align: center; }
+  .flyer-card canvas { width: 100%; height: auto; border-radius: var(--radius-s); display: block; background: #F7EFE1; }
+  .flyer-card .flyer-name { font-weight: 600; font-size: 13.5px; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .flyer-card .flyer-actions { display: flex; gap: 6px; margin-top: 8px; justify-content: center; flex-wrap: wrap; }
+  .flyer-card input[type="file"] { display: none; }
+  .flyer-card label.photo-btn {
+    font-size: 12px; border: 1px solid var(--border); border-radius: 100px; padding: 6px 12px;
+    cursor: pointer; background: var(--surface); color: var(--ink);
+  }
+  .flyer-card label.photo-btn:hover { border-color: var(--primary); }
+  .flyer-card button.dl-btn {
+    font-size: 12px; border: none; border-radius: 100px; padding: 6px 12px;
+    cursor: pointer; background: var(--primary); color: var(--primary-ink); font-weight: 600;
+  }
 </style>
 </head>
 <body>
@@ -392,6 +423,7 @@
     <div class="hero">
       <div>
         <div class="title" id="heroTitle">Novembro</div>
+        <div class="year-tabs" id="yearTabs"></div>
         <div class="month-select" style="margin-top:8px;">
           <label for="monthPicker" style="color:var(--ink-soft); font-size:13px;">Mês de referência</label>
           <select id="monthPicker"></select>
@@ -412,6 +444,16 @@
         <div class="col-head empresa"><span class="dot"></span> Aniversário de empresa <span class="n" id="nEmpresa"></span></div>
         <div class="agenda" id="listEmpresa"></div>
       </div>
+    </div>
+
+    <div class="flyer-section" style="margin-top:28px;">
+      <div class="row" style="margin-top:0;">
+        <h2 style="margin:0; font-size:17px;">Flyers de aniversário (idade)</h2>
+        <button class="btn small" id="btnGenFlyers" type="button">Gerar flyers</button>
+        <button class="btn small ghost hidden" id="btnDownloadAllFlyers" type="button">Baixar todos (.zip)</button>
+      </div>
+      <p class="sub" style="margin-top:6px;">Um cartão pronto para cada aniversariante de idade deste mês. Dá para adicionar uma foto em cada um antes de baixar (opcional — sem foto, o cartão sai só com o nome).</p>
+      <div class="flyer-grid" id="flyerGrid"></div>
     </div>
 
     <div class="message-box">
@@ -746,6 +788,29 @@
   monthPicker.value = new Date().getMonth();
   monthPicker.addEventListener('change', renderResults);
 
+  // ---------- abas de ano (ano atual + 3 anos pra frente, já abre no ano que vem) ----------
+  var YEAR_BASE = new Date().getFullYear();
+  var selectedYear = YEAR_BASE + 1;
+  var yearTabsEl = document.getElementById('yearTabs');
+  function buildYearTabs(){
+    yearTabsEl.innerHTML = '';
+    for (var y = YEAR_BASE; y <= YEAR_BASE + 3; y++){
+      (function(year){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'year-tab' + (year === selectedYear ? ' active' : '');
+        b.textContent = year;
+        b.addEventListener('click', function(){
+          selectedYear = year;
+          buildYearTabs();
+          renderResults();
+        });
+        yearTabsEl.appendChild(b);
+      })(y);
+    }
+  }
+  buildYearTabs();
+
   // ---------- apply / build filtered dataset ----------
   var filteredPeople = [];
 
@@ -811,9 +876,8 @@
 
   function renderResults(){
     var monthIdx = parseInt(monthPicker.value, 10);
-    var now = new Date();
-    var refYear = now.getFullYear();
-    heroTitle.textContent = MONTHS[monthIdx].charAt(0).toUpperCase() + MONTHS[monthIdx].slice(1);
+    var refYear = selectedYear;
+    heroTitle.textContent = MONTHS[monthIdx].charAt(0).toUpperCase() + MONTHS[monthIdx].slice(1) + ' de ' + refYear;
 
     var idadeList = [];
     var empresaList = [];
@@ -882,7 +946,7 @@
   function buildMessage(idadeList, empresaList, monthIdx){
     var lines = [];
     var monthName = MONTHS[monthIdx].charAt(0).toUpperCase() + MONTHS[monthIdx].slice(1);
-    lines.push('🎉 Aniversariantes de ' + monthName);
+    lines.push('🎉 Aniversariantes de ' + monthName + ' de ' + selectedYear);
     lines.push('');
     lines.push('🎂 Aniversário de idade');
     if (idadeList.length) {
@@ -906,6 +970,297 @@
     }
     msgOutput.value = lines.join('\n');
   }
+
+  // ---------- flyers de aniversário ----------
+  var flyerGrid = document.getElementById('flyerGrid');
+  var btnGenFlyers = document.getElementById('btnGenFlyers');
+  var btnDownloadAllFlyers = document.getElementById('btnDownloadAllFlyers');
+  var flyerCanvases = [];
+
+  var FLYER_W = 1200, FLYER_H = 800;
+
+  var CREAM = '#F7EFE1';
+  var RED = '#B3302A';
+  var INK2 = '#3A3A3A';
+  var GOLD = '#C9A227';
+
+  var FLYER_MESSAGE =
+    'Hoje celebramos mais um ano da sua história. Em nome de toda a equipe Drawind, ' +
+    'desejamos que este novo ciclo seja marcado por saúde, equilíbrio e grandes conquistas. ' +
+    'Sua dedicação e profissionalismo fazem diferença no nosso dia a dia. ' +
+    'Que o próximo ano traga novas oportunidades, crescimento e muitos motivos para comemorar. ' +
+    'Aproveite o seu dia, ele é seu.';
+
+  var logoImg = new Image();
+  var logoReady = new Promise(function(resolve){
+    logoImg.onload = function(){ resolve(true); };
+    logoImg.onerror = function(){ resolve(false); };
+  });
+  logoImg.src = 'drawind-logo.png';
+
+  function slugFileName(nome){
+    return normalize(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'aniversario';
+  }
+
+  function wrapLines(ctx, text, maxWidth){
+    var words = text.split(' ');
+    var lines = [];
+    var current = '';
+    for (var i = 0; i < words.length; i++) {
+      var test = current ? (current + ' ' + words[i]) : words[i];
+      if (ctx.measureText(test).width > maxWidth && current) {
+        lines.push(current);
+        current = words[i];
+      } else {
+        current = test;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  function drawFlyer(canvas, person, photoImg){
+    canvas.width = FLYER_W;
+    canvas.height = FLYER_H;
+    var ctx = canvas.getContext('2d');
+
+    // fundo claro
+    ctx.fillStyle = CREAM;
+    ctx.fillRect(0, 0, FLYER_W, FLYER_H);
+
+    // textura sutil (pontinhos dourados/vermelhos bem fracos)
+    var seed = (person.day || 1) * 97 + (person.nome ? person.nome.length : 1);
+    function rnd(){ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    var dotColors = [GOLD, RED];
+    for (var i = 0; i < 46; i++) {
+      var rx = rnd() * FLYER_W;
+      var ry = rnd() * FLYER_H;
+      var r = 2 + rnd() * 4;
+      ctx.beginPath();
+      ctx.arc(rx, ry, r, 0, Math.PI * 2);
+      ctx.fillStyle = dotColors[i % dotColors.length];
+      ctx.globalAlpha = 0.07;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // moldura dourada dupla, sutil
+    ctx.strokeStyle = 'rgba(201,162,39,0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, FLYER_W - 56, FLYER_H - 56);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(38, 38, FLYER_W - 76, FLYER_H - 76);
+
+    var hasPhoto = !!photoImg;
+    var align = hasPhoto ? 'left' : 'center';
+    var textX = hasPhoto ? 80 : FLYER_W / 2;
+    var textMaxWidth = hasPhoto ? 600 : FLYER_W - 160;
+
+    ctx.textAlign = align;
+
+    // título
+    ctx.fillStyle = RED;
+    ctx.font = 'italic 600 52px "Fraunces", Georgia, serif';
+    var y = 150;
+    ctx.fillText('Feliz Aniversário!', textX, y);
+    y += 56;
+
+    // parágrafo
+    ctx.fillStyle = INK2;
+    ctx.font = '400 24px "IBM Plex Sans", sans-serif';
+    var lines = wrapLines(ctx, FLYER_MESSAGE, textMaxWidth);
+    var lineHeight = 36;
+    lines.forEach(function(line){
+      ctx.fillText(line, textX, y);
+      y += lineHeight;
+    });
+
+    // assinatura
+    y += 14;
+    ctx.font = 'italic 500 24px "Fraunces", Georgia, serif';
+    ctx.fillStyle = INK2;
+    ctx.fillText('Com estima,', textX, y);
+    y += 30;
+    ctx.fillText('Equipe Drawind', textX, y);
+
+    if (hasPhoto) {
+      var photoR = 150, px = 900, py = 310;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, photoR, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      var iw = photoImg.width, ih = photoImg.height;
+      var scale = Math.max((photoR * 2) / iw, (photoR * 2) / ih);
+      var dw = iw * scale, dh = ih * scale;
+      ctx.drawImage(photoImg, px - dw / 2, py - dh / 2, dw, dh);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(px, py, photoR, 0, Math.PI * 2);
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = GOLD;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.font = '700 26px "IBM Plex Sans", sans-serif';
+      ctx.fillStyle = RED;
+      ctx.fillText(person.nome, px, py + photoR + 46);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.font = '700 24px "IBM Plex Sans", sans-serif';
+      ctx.fillStyle = RED;
+      ctx.fillText('— ' + person.nome + ' —', FLYER_W / 2, y + 44);
+    }
+
+    // logo no rodapé
+    if (logoImg.complete && logoImg.naturalWidth) {
+      var logoW = 220;
+      var logoH = logoW * (logoImg.naturalHeight / logoImg.naturalWidth);
+      ctx.drawImage(logoImg, (FLYER_W - logoW) / 2, FLYER_H - logoH - 34, logoW, logoH);
+    }
+
+    // data, discreta
+    ctx.textAlign = 'left';
+    ctx.font = '500 18px "IBM Plex Sans", sans-serif';
+    ctx.fillStyle = 'rgba(58,58,58,0.45)';
+    ctx.fillText(pad2(person.day) + '/' + pad2(parseInt(monthPicker.value, 10) + 1), 48, FLYER_H - 42);
+  }
+
+  function makeFlyerCard(person){
+    var card = document.createElement('div');
+    card.className = 'flyer-card';
+
+    var canvas = document.createElement('canvas');
+    card.appendChild(canvas);
+
+    var nameEl = document.createElement('div');
+    nameEl.className = 'flyer-name';
+    nameEl.textContent = person.nome;
+    card.appendChild(nameEl);
+
+    var actions = document.createElement('div');
+    actions.className = 'flyer-actions';
+
+    var photoId = 'ph_' + Math.random().toString(36).slice(2);
+    var photoLabel = document.createElement('label');
+    photoLabel.className = 'photo-btn';
+    photoLabel.setAttribute('for', photoId);
+    photoLabel.textContent = 'Adicionar foto';
+    var photoInput = document.createElement('input');
+    photoInput.type = 'file';
+    photoInput.accept = 'image/*';
+    photoInput.id = photoId;
+
+    var dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.className = 'dl-btn';
+    dlBtn.textContent = 'Baixar';
+
+    actions.appendChild(photoLabel);
+    actions.appendChild(photoInput);
+    actions.appendChild(dlBtn);
+    card.appendChild(actions);
+
+    var waitFonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    Promise.all([waitFonts, logoReady]).then(function(){ drawFlyer(canvas, person, null); });
+
+    photoInput.addEventListener('change', function(e){
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var img = new Image();
+      var url = URL.createObjectURL(f);
+      img.onload = function(){
+        drawFlyer(canvas, person, img);
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    });
+
+    dlBtn.addEventListener('click', function(){
+      canvas.toBlob(function(blob){
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'aniversario-' + slugFileName(person.nome) + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+      }, 'image/png');
+    });
+
+    return { card: card, canvas: canvas, person: person };
+  }
+
+  btnGenFlyers.addEventListener('click', function(){
+    flyerGrid.innerHTML = '';
+    flyerCanvases = [];
+    btnDownloadAllFlyers.classList.add('hidden');
+
+    var monthIdx = parseInt(monthPicker.value, 10);
+    var refYear = selectedYear;
+    var idadeList = [];
+    filteredPeople.forEach(function(p){
+      if (p.nasc && p.nasc.getMonth() === monthIdx) {
+        idadeList.push({ nome: p.nome, centro: p.centro, day: p.nasc.getDate(), idade: refYear - p.nasc.getFullYear() });
+      }
+    });
+    idadeList.sort(function(a, b){ return a.day - b.day; });
+
+    if (!idadeList.length) {
+      flyerGrid.innerHTML = '<div class="agenda-empty">Nenhum aniversariante de idade este mês.</div>';
+      return;
+    }
+
+    idadeList.forEach(function(person){
+      var made = makeFlyerCard(person);
+      flyerGrid.appendChild(made.card);
+      flyerCanvases.push(made);
+    });
+
+    btnDownloadAllFlyers.classList.remove('hidden');
+  });
+
+  btnDownloadAllFlyers.addEventListener('click', function(){
+    if (!window.JSZip) {
+      alert('Não foi possível preparar o arquivo .zip agora. Baixe os flyers um por um usando o botão "Baixar" de cada cartão.');
+      return;
+    }
+    if (!flyerCanvases.length) return;
+
+    btnDownloadAllFlyers.disabled = true;
+    btnDownloadAllFlyers.textContent = 'Preparando...';
+
+    var zip = new JSZip();
+    var pending = flyerCanvases.length;
+    var used = {};
+
+    flyerCanvases.forEach(function(item){
+      item.canvas.toBlob(function(blob){
+        var base = slugFileName(item.person.nome);
+        var name = base;
+        var n = 2;
+        while (used[name]) { name = base + '-' + n; n++; }
+        used[name] = true;
+        zip.file('aniversario-' + name + '.png', blob);
+        pending--;
+        if (pending === 0) finishZip();
+      }, 'image/png');
+    });
+
+    function finishZip(){
+      zip.generateAsync({ type: 'blob' }).then(function(content){
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(content);
+        a.download = 'flyers-aniversario.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+        btnDownloadAllFlyers.disabled = false;
+        btnDownloadAllFlyers.textContent = 'Baixar todos (.zip)';
+      });
+    }
+  });
 
   document.getElementById('btnCopy').addEventListener('click', function(){
     var fb = document.getElementById('copyFeedback');
