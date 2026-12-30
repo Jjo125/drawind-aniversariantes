@@ -547,6 +547,57 @@
 
   function pad2(n){ return (n < 10 ? '0' : '') + n; }
 
+  // ---------- feriados ----------
+  // Páscoa (algoritmo de Meeus/Gauss) — usada pra calcular os feriados móveis.
+  function pascoaDoAno(ano){
+    var a = ano % 19, b = Math.floor(ano/100), c = ano % 100;
+    var d = Math.floor(b/4), e = b % 4;
+    var f = Math.floor((b+8)/25), g = Math.floor((b-f+1)/3);
+    var h = (19*a + b - d - g + 15) % 30;
+    var i = Math.floor(c/4), k = c % 4;
+    var l = (32 + 2*e + 2*i - h - k) % 7;
+    var m = Math.floor((a + 11*h + 22*l)/451);
+    var mes = Math.floor((h + l - 7*m + 114)/31);
+    var dia = ((h + l - 7*m + 114) % 31) + 1;
+    return new Date(ano, mes-1, dia);
+  }
+  function addDias(data, n){ var r = new Date(data); r.setDate(r.getDate()+n); return r; }
+  var feriadosCache = {};
+  function feriadosDoAno(ano){
+    if (feriadosCache[ano]) return feriadosCache[ano];
+    var p = pascoaDoAno(ano);
+    var lista = [
+      { d: new Date(ano,0,1),   nome: 'Confraternização Universal' },
+      { d: addDias(p,-48),      nome: 'Carnaval' },
+      { d: addDias(p,-47),      nome: 'Carnaval' },
+      { d: addDias(p,-2),       nome: 'Sexta-feira Santa' },
+      { d: addDias(p,60),       nome: 'Corpus Christi' },
+      { d: new Date(ano,3,21),  nome: 'Tiradentes' },
+      { d: new Date(ano,4,1),   nome: 'Dia do Trabalho' },
+      { d: new Date(ano,8,7),   nome: 'Independência do Brasil' },
+      { d: new Date(ano,9,12),  nome: 'Nossa Senhora Aparecida' },
+      { d: new Date(ano,10,2),  nome: 'Finados' },
+      { d: new Date(ano,10,15), nome: 'Proclamação da República' },
+      { d: new Date(ano,10,20), nome: 'Consciência Negra' },
+      { d: new Date(ano,11,8),  nome: 'Nossa Senhora da Conceição (feriado local)' },
+      { d: new Date(ano,11,25), nome: 'Natal' }
+    ];
+    var map = {};
+    lista.forEach(function(it){ map[it.d.getMonth()+'-'+it.d.getDate()] = it.nome; });
+    feriadosCache[ano] = map;
+    return map;
+  }
+  // devolve um texto curto pra sinalizar fim de semana/feriado, ou '' se for dia normal
+  function sinalizarDia(day, monthIdx, ano){
+    var d = new Date(ano, monthIdx, day);
+    var feriado = feriadosDoAno(ano)[monthIdx+'-'+day];
+    if (feriado) return '📅 ' + feriado;
+    var wd = d.getDay();
+    if (wd === 0) return '📅 Domingo';
+    if (wd === 6) return '📅 Sábado';
+    return '';
+  }
+
   // ---------- state ----------
   var state = {
     headers: [],
@@ -941,9 +992,11 @@
         ? ('completa ' + item.idade + ' anos')
         : (item.anos > 0 ? (item.anos + (item.anos === 1 ? ' ano' : ' anos') + ' de empresa') : 'novo(a) na empresa');
       var ccTag = item.centro ? ('<span class="cc-tag">' + escapeHtml(item.centro) + '</span>') : '';
+      var sinal = sinalizarDia(item.day, monthIdx, refYear);
+      var weekendTag = sinal ? ('<span class="weekend-tag">' + escapeHtml(sinal) + '</span>') : '';
       row.innerHTML =
         '<div class="date-block"><div class="d">' + pad2(item.day) + '</div><div class="wd">' + wd + '</div></div>' +
-        '<div class="person"><div class="name">' + ccTag + escapeHtml(item.nome) + '</div><div class="meta">' + metaText + '</div></div>' +
+        '<div class="person"><div class="name">' + weekendTag + ccTag + escapeHtml(item.nome) + '</div><div class="meta">' + metaText + '</div></div>' +
         (isToday ? '<span class="today-badge">Hoje</span>' : '');
       container.appendChild(row);
     });
@@ -958,7 +1011,8 @@
     if (idadeList.length) {
       idadeList.forEach(function(p){
         var ccPrefix = p.centro ? ('[' + p.centro + '] ') : '';
-        lines.push(pad2(p.day) + ' — ' + ccPrefix + p.nome + ' (' + p.idade + ' anos)');
+        var sinal = sinalizarDia(p.day, monthIdx, selectedYear);
+        lines.push(pad2(p.day) + ' — ' + ccPrefix + p.nome + ' (' + p.idade + ' anos)' + (sinal ? '  ' + sinal : ''));
       });
     } else {
       lines.push('Sem aniversariantes de idade este mês.');
@@ -969,7 +1023,8 @@
       empresaList.forEach(function(p){
         var txt = p.anos > 0 ? (p.anos + (p.anos === 1 ? ' ano' : ' anos') + ' de empresa') : 'chegada à empresa';
         var ccPrefix = p.centro ? ('[' + p.centro + '] ') : '';
-        lines.push(pad2(p.day) + ' — ' + ccPrefix + p.nome + ' (' + txt + ')');
+        var sinal = sinalizarDia(p.day, monthIdx, selectedYear);
+        lines.push(pad2(p.day) + ' — ' + ccPrefix + p.nome + ' (' + txt + ')' + (sinal ? '  ' + sinal : ''));
       });
     } else {
       lines.push('Sem aniversários de empresa este mês.');
